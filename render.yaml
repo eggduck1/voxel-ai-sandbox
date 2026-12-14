@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: pino-world
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm --prefix backend ci && npm --prefix frontend ci && npm run build
+    startCommand: npm --prefix backend run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: PERSISTENCE_MODE
+        value: neon
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: GEMINI_TICK_RATE_MS
+        value: 15000
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

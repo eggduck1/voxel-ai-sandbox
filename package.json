@@ -1,0 +1,16 @@
+{
+  "name": "voxel-ai-sandbox",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack 3D voxel sandbox inhabited by an autonomous Gemini-powered AI entity",
+  "scripts": {
+    "dev": "concurrently -n BACKEND,FRONTEND -c cyan,magenta \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "test:backend": "npm --prefix backend run test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
