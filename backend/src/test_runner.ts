@@ -19,6 +19,24 @@ async function runTests() {
   assert.ok(startY > 1 && startY < 40, `Expected valid standable Y at (0,0), got ${startY}`);
   assert.equal(world.isStandable(0, startY, 0), true, '(0, startY, 0) should be standable');
 
+  const spawnY = world.getGroundStandableY(0, 0);
+  const defaultSpawnAgent = new AutonomousAgent(world, { apiKey: '' });
+  assert.equal(world.isStandable(0, spawnY, 0), true, 'Spawn cell should be standable');
+  assert.deepEqual(
+    defaultSpawnAgent.state.position,
+    { x: 0, y: spawnY, z: 0 },
+    'Pino should spawn on the central plaza surface'
+  );
+  const restoredUndergroundAgent = new AutonomousAgent(world, {
+    apiKey: '',
+    initialState: { position: { x: 0, y: 1, z: 0 } },
+  });
+  assert.deepEqual(
+    restoredUndergroundAgent.state.position,
+    { x: 0, y: spawnY, z: 0 },
+    'An underground saved position should reset to the surface spawn'
+  );
+
   const propWorld = new VoxelWorld(2026);
   const propStart = { x: 0, y: propWorld.getStandableY(0, 0), z: 0 };
   for (const prop of propWorld.props) {

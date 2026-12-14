@@ -79,9 +79,14 @@ export class AutonomousAgent {
     this.apiKey = options.apiKey ?? process.env.GEMINI_API_KEY ?? '';
     this.model = options.model ?? process.env.GEMINI_MODEL ?? 'gemini-3.8-flash';
     this.ai = this.apiKey ? new GoogleGenAI({ apiKey: this.apiKey }) : null;
+    const spawnPosition = {
+      x: 0,
+      y: world.getGroundStandableY(0, 0),
+      z: 0,
+    };
     this.state = {
       name: 'Pino',
-      position: { x: 0, y: 1, z: 0 },
+      position: spawnPosition,
       rotationY: 0,
       activity: 'idle',
       mood: 'curious',
@@ -98,6 +103,15 @@ export class AutonomousAgent {
       model: this.model,
       isPaused: !this.ai,
     };
+    if (
+      !this.world.isStandable(
+        this.state.position.x,
+        this.state.position.y,
+        this.state.position.z
+      )
+    ) {
+      this.state.position = spawnPosition;
+    }
     const configuredTickRate = Number(process.env.GEMINI_TICK_RATE_MS ?? this.state.tickRateMs);
     this.state.tickRateMs = Number.isFinite(configuredTickRate)
       ? Math.max(MIN_TICK_MS, Math.min(MAX_TICK_MS, Math.round(configuredTickRate)))
