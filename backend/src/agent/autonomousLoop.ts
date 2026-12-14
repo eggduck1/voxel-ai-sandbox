@@ -1,4 +1,4 @@
-import { GoogleGenAI, type Content, type FunctionDeclaration } from '@google/genai';
+import { GoogleGenAI, type Content, type FunctionDeclaration, type Part } from '@google/genai';
 import { randomUUID } from 'node:crypto';
 import { VoxelWorld } from '../world/worldState.js';
 import {
@@ -37,6 +37,37 @@ const MAX_TOOL_ROUNDS = 1;
 const MIN_TICK_MS = 5_000;
 const MAX_TICK_MS = 15_000;
 const MAX_RETRY_DELAY_MS = 60 * 60 * 1_000;
+
+function isGeminiContent(entry: Content | Part): entry is Content {
+  return 'parts' in entry || 'role' in entry;
+}
+
+export function normalizeGeminiContents(entries: readonly (Content | Part)[]): Content[] {
+  const contents: Content[] = [];
+  let looseParts: Part[] = [];
+  const flushLooseParts = () => {
+    if (!looseParts.length) return;
+    contents.push({ role: 'user', parts: looseParts });
+    looseParts = [];
+  };
+
+  for (const entry of entries) {
+    if (isGeminiContent(entry)) {
+      flushLooseParts();
+      if (Array.isArray(entry.parts) && entry.parts.length) {
+        contents.push({
+          role: entry.role === 'model' ? 'model' : 'user',
+          parts: [...entry.parts],
+        });
+      }
+    } else {
+      looseParts.push(entry);
+    }
+  }
+
+  flushLooseParts();
+  return contents;
+}
 
 export interface AgentLoopOptions {
   apiKey?: string;
@@ -308,7 +339,7 @@ export class AutonomousAgent {
       for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
         const response = await this.ai.models.generateContent({
           model: this.model,
-          contents: this.history,
+          contents: normalizeGeminiContents(this.history),
           config: {
             systemInstruction: SYSTEM_INSTRUCTION,
             tools: [{ functionDeclarations: MVP_TOOL_DECLARATIONS }],
@@ -318,7 +349,9 @@ export class AutonomousAgent {
         });
         this.retryDelayMs = 0;
         const responseContent = response.candidates?.[0]?.content;
-        if (responseContent) this.history.push(responseContent);
+        if (Array.isArray(responseContent?.parts) && responseContent.parts.length) {
+          this.history.push({ role: 'model', parts: responseContent.parts });
+        }
 
         const functionCalls = response.functionCalls ?? [];
         if (!functionCalls.length) {

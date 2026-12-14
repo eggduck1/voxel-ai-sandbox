@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { rm } from 'node:fs/promises';
-import { AutonomousAgent } from './agent/autonomousLoop.js';
+import { AutonomousAgent, normalizeGeminiContents } from './agent/autonomousLoop.js';
 import { WorldPersistence } from './world/persistence.js';
 import { VoxelWorld } from './world/worldState.js';
 import { runSandboxedCode } from './tools/sandbox.js';
@@ -144,6 +144,28 @@ print("Tower ready")`,
   console.log('✓ Tool registry procedural build & Pino town props verified');
 
   console.log('--- 5. Testing cloud Gemini configuration and save/restore ---');
+  const normalizedContents = normalizeGeminiContents([
+    { role: 'user', parts: [{ text: 'visitor message' }] },
+    { text: 'loose part' },
+    { role: 'model', parts: [{ text: 'Pino reply' }] },
+    { role: 'model' },
+  ]);
+  assert.deepEqual(
+    normalizedContents,
+    [
+      { role: 'user', parts: [{ text: 'visitor message' }] },
+      { role: 'user', parts: [{ text: 'loose part' }] },
+      { role: 'model', parts: [{ text: 'Pino reply' }] },
+    ],
+    'Gemini history must group Parts inside role-tagged Content objects'
+  );
+  assert.ok(
+    normalizedContents.every(
+      (content) => (content.role === 'user' || content.role === 'model') && Array.isArray(content.parts)
+    ),
+    'Every Gemini history entry should be a role-tagged Content object'
+  );
+
   const cloudAgent = new AutonomousAgent(new VoxelWorld(2026), { apiKey: '' });
   assert.equal(cloudAgent.state.provider, 'gemini');
   assert.equal(cloudAgent.state.isPaused, true, 'Cloud agent should wait until the server key exists');
